@@ -6,10 +6,11 @@
     "dev": "next dev --turbopack",
     "build": "next build --turbopack",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "tsc tests/welch.test.ts --target ES2020 --module commonjs --esModuleInterop --skipLibCheck --outDir build && node --test build/tests/welch.test.js"
   },
   "dependencies": {
-    "@stdlib/stats-ttest": "^0.2.2",
+    "@stdlib/stats-base-dists-t-cdf": "^0.2.2",
     "ml-kmeans": "^6.0.0",
     "ml-matrix": "^6.12.1",
     "next": "15.5.9",

@@ -28,7 +28,7 @@ interface VisualizationPoint {
 interface DimensionStat {
   dimension: number;
   pValue: number;
-  significance: string;
+  statistic: number;
 }
 
 interface ResultsProps {
@@ -253,12 +253,12 @@ export default function Results({ results, onReset }: ResultsProps) {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <h5 className="font-medium text-gray-800 mb-2">Most Discriminative Dimensions</h5>
+              <h5 className="font-medium text-gray-800 mb-2">Top Dimensions by Unadjusted p-Value</h5>
               <div className="space-y-2">
                 {results.statistics.dimensionStats.slice(0, 10).map((stat: DimensionStat, index: number) => (
                   <div key={index} className="flex justify-between text-sm">
                     <span>Dimension {stat.dimension}</span>
-                    <span className={`font-mono ${stat.significance === 'significant' ? 'text-green-600' : 'text-gray-500'}`}>
+                    <span className="font-mono text-gray-600">
                       p = {stat.pValue.toExponential(2)}
                     </span>
                   </div>
@@ -270,10 +270,10 @@ export default function Results({ results, onReset }: ResultsProps) {
               <h5 className="font-medium text-gray-800 mb-2">Analysis Summary</h5>
               <div className="space-y-2 text-sm text-gray-700">
                 <div>• Model: OpenAI text-embedding-3-large</div>
-                <div>• Statistical test: Welch&apos;s t-test</div>
+                <div>• Statistical test: Two-sided Welch&apos;s t-test</div>
                 <div>• Clustering: K-means algorithm</div>
                 <div>• Visualization: PCA reduction to 2D</div>
-                <div>• Significant dimensions: {results.statistics.dimensionStats.filter((s: DimensionStat) => s.significance === 'significant').length}/{results.statistics.numDimensions}</div>
+                <p>Each dimension is ranked by its smallest p-value across group pairs. These values are unadjusted for multiple comparisons and serve only to rank dimensions.</p>
               </div>
             </div>
           </div>

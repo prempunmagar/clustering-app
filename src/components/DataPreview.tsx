@@ -47,6 +47,12 @@ export default function DataPreview({ data, selectedColumns, onColumnsSelected }
       return false;
     }
 
+    const identifiers = data.map(row => row[localSelection.identifier]);
+    if (identifiers.some(id => !id?.trim()) || new Set(identifiers).size !== identifiers.length) {
+      setError('Choose a column with a unique, nonempty identifier for every row.');
+      return false;
+    }
+
     // Check if description column has meaningful text
     const sampleDescriptions = data.slice(0, 10).map(row => row[localSelection.description]);
     const hasMeaningfulText = sampleDescriptions.some(desc =>

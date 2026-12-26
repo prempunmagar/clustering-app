@@ -42,26 +42,22 @@ export default function LabelingInterface({
   };
 
   const getGroupStats = () => {
-    const stats: { [key: string]: number } = {};
+    const stats: Record<string, number> = Object.create(null);
     availableGroups.forEach(group => {
       stats[group] = Object.values(currentLabels).filter(label => label === group).length;
     });
     return stats;
   };
 
-  const canContinue = () => {
-    const stats = getGroupStats();
-    const labeledGroups = Object.keys(stats).filter(group => stats[group] > 0);
-    return labeledGroups.length >= 2 && labeledGroups.every(group => stats[group] >= 1);
-  };
+  const groupStats = getGroupStats();
+  const activeCounts = Object.values(groupStats).filter(count => count > 0);
+  const canContinue = activeCounts.length >= 2 && activeCounts.every(count => count >= 2);
 
   const handleContinue = () => {
-    if (canContinue()) {
+    if (canContinue) {
       onLabelsComplete(currentLabels);
     }
   };
-
-  const groupStats = getGroupStats();
 
   return (
     <div className="space-y-6">
@@ -70,7 +66,7 @@ export default function LabelingInterface({
           Minimal Labeling
         </h3>
         <p className="text-gray-600">
-          Label just 1-2 examples per group. Use Previous/Next buttons to browse through your data to find representative examples.
+          Choose independent examples for each group. You can leave other rows unlabeled.
         </p>
       </div>
 
@@ -78,10 +74,10 @@ export default function LabelingInterface({
       <div className="bg-blue-50 border border-blue-200 rounded-md p-4">
         <h4 className="font-medium text-blue-900 mb-2">Requirements:</h4>
         <ul className="text-sm text-blue-800 space-y-1">
-          <li>• Label at least 1 example from each of 2 groups</li>
+          <li>• Use at least 2 groups and label at least 2 examples in each</li>
           <li>• You can create up to 6 different groups</li>
           <li>• Labels represent meaningful domain distinctions</li>
-          <li>• More examples per group improve statistical power</li>
+          <li>• Group sizes may differ. Leave unused groups empty.</li>
         </ul>
       </div>
 
@@ -236,8 +232,8 @@ export default function LabelingInterface({
             return (
               <div key={group} className="flex justify-between text-sm">
                 <span>{group}:</span>
-                <span className={count >= 1 ? 'text-green-600 font-medium' : 'text-gray-500'}>
-                  {count} labeled {count >= 1 ? '✓' : '(need ≥1)'}
+                <span className={count >= 2 ? 'text-green-600 font-medium' : 'text-gray-500'}>
+                  {count === 0 ? 'Unused' : count === 1 ? '1 labeled (need 1 more)' : count + ' labeled ✓'}
                 </span>
               </div>
             );
@@ -248,14 +244,14 @@ export default function LabelingInterface({
       {/* Continue button */}
       <div className="flex justify-between items-center">
         <div className="text-sm text-gray-600">
-          {canContinue()
+          {canContinue
             ? 'Ready to proceed with statistical analysis'
-            : 'Label at least 1 example from each of 2 groups to continue'
+            : 'Use at least 2 groups. Add a second example to each incomplete group or clear its label.'
           }
         </div>
         <button
           onClick={handleContinue}
-          disabled={!canContinue()}
+          disabled={!canContinue}
           className="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           Continue to Configuration

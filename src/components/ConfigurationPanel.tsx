@@ -38,8 +38,8 @@ export default function ConfigurationPanel({
         <h4 className="font-medium text-blue-900 mb-2">How It Works:</h4>
         <ol className="text-sm text-blue-800 space-y-1 list-decimal list-inside">
           <li>Generate 1536-dimensional embeddings for all text descriptions</li>
-          <li>Use t-tests to compare embedding dimensions between labeled groups</li>
-          <li>Select the most statistically discriminative dimensions</li>
+          <li>Compare labeled groups with two-sided Welch t-tests</li>
+          <li>Rank each dimension by the smallest p-value across pairs of groups</li>
           <li>Apply K-means clustering using only selected dimensions</li>
           <li>Visualize results with PCA reduction to 2D space</li>
         </ol>
@@ -127,7 +127,7 @@ export default function ConfigurationPanel({
                 <ul className="space-y-1 list-disc list-inside">
                   <li>Embedding Model: OpenAI text-embedding-3-large (1536 dimensions)</li>
                   <li>Statistical Test: Welch&apos;s t-test (unequal variances)</li>
-                  <li>Significance Level: α = 0.05</li>
+                  <li>Use unadjusted p-values for ranking only</li>
                   <li>Clustering Algorithm: K-means with random initialization</li>
                   <li>Visualization: PCA reduction for 2D scatter plot</li>
                 </ul>
@@ -142,8 +142,8 @@ export default function ConfigurationPanel({
         <h4 className="font-medium text-yellow-900 mb-2">Processing Information:</h4>
         <div className="text-sm text-yellow-800 space-y-1">
           <p>• Embedding generation may take 30-60 seconds depending on dataset size</p>
-          <p>• Statistical analysis and clustering are performed server-side</p>
-          <p>• Results include confidence metrics and dimension importance rankings</p>
+          <p>• Your browser runs the statistical analysis and clustering</p>
+          <p>• Results include dimension rankings and unadjusted p-values</p>
         </div>
       </div>
 

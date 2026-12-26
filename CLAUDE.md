@@ -47,7 +47,7 @@ The core innovation is in `src/utils/analysis.ts` (client-side):
 1. **Dimension Selection (`selectDiscriminativeDimensions`)**:
    - Uses Welch's t-test to compare labeled groups across all embedding dimensions
    - Selects top N dimensions with lowest p-values (most discriminative)
-   - Requires at least 2 labeled groups
+   - Requires at least 2 labeled groups with at least 2 independent examples each
 
 2. **Clustering (`performClustering`)**:
    - Extracts selected dimensions from full embeddings
@@ -73,7 +73,7 @@ The core innovation is in `src/utils/analysis.ts` (client-side):
 2. **Client-side Analysis**:
    - All analysis runs in browser (no `/api/analyze` call anymore)
    - Avoids 4.5MB payload limit (2000 rows × 1536 dims = too large)
-   - Libraries bundled in client: ml-kmeans, ml-matrix, @stdlib/stats-ttest
+   - Libraries bundled in client: ml-kmeans, ml-matrix, @stdlib/stats-base-dists-t-cdf
 
 3. **Configuration**:
    - `next.config.ts`: `serverActions.bodySizeLimit: '10mb'`
@@ -108,7 +108,7 @@ For Vercel deployment, add this to Project Settings > Environment Variables for 
 - **OpenAI** - text-embedding-3-large model (1536 dimensions)
 - **ml-kmeans** - K-means clustering (note: import as `{ kmeans }` lowercase)
 - **ml-matrix** - Matrix operations, standardization, SVD for PCA
-- **@stdlib/stats-ttest** - Welch's t-test for statistical dimension selection
+- **@stdlib/stats-base-dists-t-cdf** - Student’s t probabilities for the Welch selector in `src/utils/welch.ts`
 - **PapaParse** - CSV parsing
 - **Plotly.js / react-plotly.js** - Interactive visualization
 - **Tailwind CSS 4** - Styling

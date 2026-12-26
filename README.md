@@ -9,7 +9,7 @@ DissentMap implements a novel methodology for small-scale heterogeneous text clu
 ## Features
 
 - **CSV File Upload**: Import text data with identifier and description columns
-- **Minimal Labeling**: Label just 1-2 examples per group to guide clustering
+- **Minimal Labeling**: Label at least two independent examples in each of two or more groups
 - **Pagination**: Browse through large datasets (up to 2000 rows) to find representative examples
 - **Statistical Dimension Selection**: Uses Welch's t-test to identify discriminative embedding dimensions
 - **K-means Clustering**: Groups data based on selected dimensions
@@ -24,7 +24,7 @@ DissentMap implements a novel methodology for small-scale heterogeneous text clu
 - **Analysis Libraries**:
   - `ml-kmeans` - K-means clustering
   - `ml-matrix` - Matrix operations and SVD for PCA
-  - `@stdlib/stats-ttest` - Welch's t-test
+  - `@stdlib/stats-base-dists-t-cdf` - Student’s t probabilities for Welch’s test
 - **Visualization**: Plotly.js / react-plotly.js
 - **CSV Parsing**: PapaParse
 
@@ -60,6 +60,10 @@ npm run dev
 
 5. Open [http://localhost:3000](http://localhost:3000)
 
+### Verify the statistical calculations
+
+Run `npm test` to check the Welch selector on synthetic data. No API key or network access is needed after dependency installation.
+
 ### Build for Production
 
 ```bash
@@ -77,8 +81,8 @@ npm start
 ### 2. Label Examples
 - Browse through your data using pagination (10 items per page)
 - Create groups (e.g., "Group A", "Group B", "Bug Reports", "Feature Requests")
-- Label 1-2 representative examples from each group
-- Minimum: 2 groups with at least 1 example each
+- Label at least two independent examples per group in at least two groups. Unequal sizes are supported. Leave unused groups empty.
+- When several rows describe one underlying unit, choose a single representative reference from that unit where possible.
 
 ### 3. Configure Analysis
 - **Number of Dimensions**: How many dimensions to use from embeddings (default: 40)
@@ -89,8 +93,10 @@ npm start
 ### 4. Processing
 - **Embeddings Generation**: Processes in chunks of 100 rows to work with Vercel free tier (10s timeout limit)
 - **Statistical Analysis**: Runs client-side to avoid payload limits
-  - T-test compares labeled groups across all dimensions
-  - Selects top N dimensions with lowest p-values (most discriminative)
+  - For each coordinate, compare all pairs of labeled groups with a two-sided Welch t-test using separate sample variances and fractional Welch–Satterthwaite degrees of freedom.
+  - Rank by the smallest unadjusted p-value across pairs, breaking ties by coordinate index. Keep the requested number of coordinates. The p-values are for ranking only. JSON exports include the absolute t statistic in place of a binary significance label.
+  - Skip comparisons with zero variance in both groups. If too few coordinates are testable, the program reports an error.
+  - Labels guide coordinate selection. Reordering examples leaves the ranking unchanged. K-means still starts randomly, so final assignments can vary.
 - **Clustering**: K-means on selected dimensions
 - **Visualization**: PCA reduces to 2D for plotting
 

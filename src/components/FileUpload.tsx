@@ -50,8 +50,8 @@ export default function FileUpload({ onDataUploaded }: FileUploadProps) {
         console.log('Parsed data length:', data.length);
         console.log('Sample row:', data[0]);
 
-        if (data.length === 0) {
-          setError('The CSV file appears to be empty');
+        if (data.length < 4) {
+          setError('Welch’s test needs at least 4 rows for 2 groups with 2 examples each.');
           setIsProcessing(false);
           return;
         }

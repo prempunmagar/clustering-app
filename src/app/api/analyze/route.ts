@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import ttest from '@stdlib/stats-ttest';
+import { selectDiscriminativeDimensions, WelchInputError } from '@/utils/welch';
 import { Matrix } from 'ml-matrix';
 import { kmeans } from 'ml-kmeans';
 
@@ -14,101 +14,6 @@ interface AnalyzeRequest {
   config: {
     numDimensions: number;
     numClusters: number;
-  };
-}
-
-// Statistical t-test for dimension selection
-function performTTest(group1: number[], group2: number[]) {
-  try {
-    if (group1.length < 2 || group2.length < 2) {
-      return { pValue: 1, statistic: 0 };
-    }
-
-    // Use Welch's t-test (unequal variances)
-    const result = ttest(group1, group2, {
-      alternative: 'two-sided',
-      alpha: 0.05
-    });
-
-    return {
-      pValue: result.pValue,
-      statistic: result.statistic
-    };
-  } catch (error) {
-    console.error('T-test error:', error);
-    return { pValue: 1, statistic: 0 };
-  }
-}
-
-// Select discriminative dimensions using t-tests
-function selectDiscriminativeDimensions(
-  embeddings: number[][],
-  labels: { [key: string]: string },
-  identifiers: string[],
-  numDimensions: number
-) {
-  const dimensionStats: Array<{
-    dimension: number;
-    pValue: number;
-    statistic: number;
-  }> = [];
-
-  // Get labeled groups
-  const labeledGroups: { [key: string]: number[] } = {};
-  identifiers.forEach((id, index) => {
-    const label = labels[id];
-    if (label) {
-      if (!labeledGroups[label]) {
-        labeledGroups[label] = [];
-      }
-      labeledGroups[label].push(index);
-    }
-  });
-
-  const groupKeys = Object.keys(labeledGroups);
-  if (groupKeys.length < 2) {
-    throw new Error('Need at least 2 labeled groups for statistical analysis');
-  }
-
-  // For each dimension, perform t-tests between all pairs of groups
-  const embeddingDimensions = embeddings[0].length;
-
-  for (let dim = 0; dim < embeddingDimensions; dim++) {
-    let minPValue = 1;
-    let maxStatistic = 0;
-
-    // Compare all pairs of groups
-    for (let i = 0; i < groupKeys.length - 1; i++) {
-      for (let j = i + 1; j < groupKeys.length; j++) {
-        const group1Indices = labeledGroups[groupKeys[i]];
-        const group2Indices = labeledGroups[groupKeys[j]];
-
-        const group1Values = group1Indices.map(idx => embeddings[idx][dim]);
-        const group2Values = group2Indices.map(idx => embeddings[idx][dim]);
-
-        const testResult = performTTest(group1Values, group2Values);
-
-        if (testResult.pValue < minPValue) {
-          minPValue = testResult.pValue;
-          maxStatistic = Math.abs(testResult.statistic);
-        }
-      }
-    }
-
-    dimensionStats.push({
-      dimension: dim,
-      pValue: minPValue,
-      statistic: maxStatistic
-    });
-  }
-
-  // Sort by p-value (ascending) and select top dimensions
-  dimensionStats.sort((a, b) => a.pValue - b.pValue);
-  const selectedDimensions = dimensionStats.slice(0, numDimensions);
-
-  return {
-    selectedDimensions: selectedDimensions.map(d => d.dimension),
-    dimensionStats: selectedDimensions
   };
 }
 
@@ -211,13 +116,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (Object.keys(labels).length < 2) {
-      return NextResponse.json(
-        { error: 'At least 2 labeled examples are required for analysis' },
-        { status: 400 }
-      );
-    }
-
     // Step 1: Select discriminative dimensions using t-tests
     const { selectedDimensions, dimensionStats } = selectDiscriminativeDimensions(
       embeddings,
@@ -253,11 +151,8 @@ export async function POST(request: NextRequest) {
       },
       statistics: {
         selectedDimensions,
-        dimensionStats: dimensionStats.map(stat => ({
-          dimension: stat.dimension,
-          pValue: stat.pValue,
-          significance: stat.pValue < 0.05 ? 'significant' : 'not significant'
-        })),
+        dimensionStats,
+        selectionMethod: 'Welch t-test (two-sided, minimum unadjusted p-value per dimension)',
         numClusters: config.numClusters,
         numDimensions: config.numDimensions,
         totalSamples: embeddings.length,
@@ -283,6 +178,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(results);
 
   } catch (error: unknown) {
+    if (error instanceof WelchInputError) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
     console.error('Analysis API Error:', error);
     return NextResponse.json(
       { error: `Analysis failed: ${error instanceof Error ? error.message : 'Unknown error'}` },
